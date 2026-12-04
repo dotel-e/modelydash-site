@@ -24,12 +24,16 @@ h1{font-size:1.1rem;font-weight:600;letter-spacing:.08em;text-transform:uppercas
 #lock{width:100%;max-width:420px}
 #lock input{width:100%;padding:14px;border-radius:12px;border:1px solid #232a33;background:#0b0d10;color:#f2f4f7;font-size:1rem;margin-top:12px}
 #lock button{width:100%;padding:14px;border-radius:12px;border:0;background:#3ddc84;color:#0b0d10;font-weight:700;font-size:1rem;margin-top:12px}
+nav{display:flex;gap:6px;margin:0 0 18px;background:#14181d;border:1px solid #232a33;border-radius:12px;padding:4px}
+nav a{color:#9aa4b2;text-decoration:none;font-size:.85rem;padding:8px 18px;border-radius:9px}
+nav a.on{background:#232a33;color:#f2f4f7}
 #err{color:#ff6b6b;font-size:.85rem;margin-top:10px;min-height:1em}
 #dash{display:none;width:100%;max-width:420px}
 </style>
 </head>
 <body>
 <h1>ModelYDash</h1>
+<nav><a class="on" href="index.html">Status</a><a href="trips.html">Trips</a></nav>
 <div class="sub">Model Y status</div>
 <div id="lock" class="card"><div class="label">Private dashboard</div>
 <form id="f"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus>

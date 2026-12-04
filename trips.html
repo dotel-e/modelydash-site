@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ModelYDash · Trips</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0b0d10;color:#f2f4f7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:28px 16px}
+h1{font-size:1.1rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9aa4b2;margin:0 0 4px}
+.sub{color:#6b7480;font-size:.85rem;margin-bottom:18px}
+nav{display:flex;gap:6px;margin:0 0 18px;background:#14181d;border:1px solid #232a33;border-radius:12px;padding:4px}
+nav a{color:#9aa4b2;text-decoration:none;font-size:.85rem;padding:8px 18px;border-radius:9px}
+nav a.on{background:#232a33;color:#f2f4f7}
+.card{width:100%;max-width:520px;background:#14181d;border:1px solid #232a33;border-radius:18px;padding:18px;margin-bottom:12px}
+.label{color:#9aa4b2;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+#lock{width:100%;max-width:420px}
+#lock input{width:100%;padding:14px;border-radius:12px;border:1px solid #232a33;background:#0b0d10;color:#f2f4f7;font-size:1rem;margin-top:12px}
+#lock button{width:100%;padding:14px;border-radius:12px;border:0;background:#3ddc84;color:#0b0d10;font-weight:700;font-size:1rem;margin-top:12px}
+#err{color:#ff6b6b;font-size:.85rem;margin-top:10px;min-height:1em}
+#app{display:none;width:100%;max-width:520px}
+a.trip{display:block;text-decoration:none;color:inherit;cursor:pointer}
+a.trip:active{background:#1a2027}
+.when{color:#9aa4b2;font-size:.8rem}
+.route{font-size:1rem;font-weight:600;margin:6px 0 10px;line-height:1.3}
+.route span{color:#6b7480;font-weight:400}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.88rem;color:#dfe4ea}
+.stats b{font-weight:600}
+.stats i{font-style:normal;color:#6b7480;font-size:.75rem;margin-left:2px}
+.empty{text-align:center;color:#9aa4b2;padding:36px 12px}
+.back{background:none;border:0;color:#3ddc84;font-size:.95rem;padding:0 0 12px;cursor:pointer}
+#map{height:320px;border-radius:14px;margin:10px 0 6px;background:#14181d}
+.note{color:#6b7480;font-size:.75rem;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .tile{background:#0f1317;border:1px solid #232a33;border-radius:12px;padding:12px}
+.tile .v{font-size:1.35rem;font-weight:700;margin-top:3px}
+.tile .v small{font-size:.8rem;color:#9aa4b2;font-weight:500;margin-left:3px}
+.pin{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 4px #000}
+.warn{color:#f5b942;font-size:.78rem;margin-top:8px}
+.foot{color:#6b7480;font-size:.78rem;margin-top:10px;text-align:center}
+</style>
+</head>
+<body>
+<h1>ModelYDash</h1>
+<div class="sub">Model Y trips</div>
+<nav><a href="index.html">Status</a><a class="on" href="trips.html">Trips</a></nav>
+<div id="lock" class="card"><div class="label">Private dashboard</div>
+<form id="f"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus>
+<button type="submit">Unlock</button><div id="err"></div></form></div>
+<div id="app"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+var b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+var DATA=null, map=null;
+var SRC='trips.enc.json';
+async function unlock(pw){
+  const e=await (await fetch(SRC+'?'+Date.now())).json();
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(e.salt),iterations:e.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},k,b(e.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtDate(ts){return new Date(ts*1000).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function fmtDur(m){m=Math.round(m);if(m<60)return m+' min';return Math.floor(m/60)+'h '+(m%60)+'m'}
+function short(l){return String(l||'?').split(',')[0]}
+function kwh(t){return t.energy_kwh_estimate==null?'--':t.energy_kwh_estimate.toFixed(1)}
+function bat(t){return (t.start_battery==null?'--':t.start_battery)+'% → '+(t.end_battery==null?'--':t.end_battery)+'%'}
+function list(){
+  if(map){map.remove();map=null}
+  var h='';
+  if(!DATA.trips.length){
+    h='<div class="card empty">No trips recorded yet.<br><span style="font-size:.85rem;color:#6b7480">Trips appear here after the car drives.</span></div>';
+  }else{
+    DATA.trips.forEach(function(t){
+      h+='<a class="card trip" data-id="'+t.id+'" href="#trip='+t.id+'"><div class="when">'+esc(fmtDate(t.start_ts))+'</div>'+
+        '<div class="route">'+esc(short(t.start_label))+' <span>→</span> '+esc(short(t.end_label))+'</div>'+
+        '<div class="stats"><span><b>'+t.distance_mi.toFixed(1)+'</b><i>mi</i></span><span><b>'+esc(fmtDur(t.duration_min))+'</b></span>'+
+        '<span><b>'+esc(bat(t))+'</b></span><span><b>'+kwh(t)+'</b><i>kWh</i></span></div></a>';
+    });
+  }
+  if(DATA.updated)h+='<div class="foot">Updated '+esc(new Date(DATA.updated).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div>';
+  document.getElementById('app').innerHTML=h;
+}
+function detail(t){
+  var wh=t.avg_wh_per_mi==null?'--':t.avg_wh_per_mi;
+  var h='<button class="back" id="back">‹ All trips</button><div class="card"><div class="when">'+esc(fmtDate(t.start_ts))+' – '+esc(new Date(t.end_ts*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))+'</div>'+
+    '<div class="route">'+esc(t.start_label)+' <span>→</span> '+esc(t.end_label)+'</div>'+
+    '<div id="map"></div><div class="note">Route approximated from periodic snapshots.</div>'+
+    '<div class="grid">'+
+    '<div class="tile"><div class="label">Battery</div><div class="v">'+esc(bat(t))+'</div></div>'+
+    '<div class="tile"><div class="label">Distance</div><div class="v">'+t.distance_mi.toFixed(1)+'<small>mi</small></div></div>'+
+    '<div class="tile"><div class="label">Duration</div><div class="v">'+esc(fmtDur(t.duration_min))+'</div></div>'+
+    '<div class="tile"><div class="label">Energy used</div><div class="v">'+kwh(t)+'<small>kWh</small></div></div>'+
+    '<div class="tile"><div class="label">Efficiency</div><div class="v">'+wh+'<small>Wh/mi</small></div></div>'+
+    '<div class="tile"><div class="label">Top speed seen</div><div class="v">'+Math.round(t.max_speed_mph||0)+'<small>mph</small></div></div></div>'+
+    '<div class="warn">Energy is estimated from battery % change × '+esc(t.pack_kwh||'')+' kWh pack.'+(t.charged_mid_trip?' Charging happened during this trip, so the estimate is unreliable.':'')+(t.coarse_missed?' This drive fell between two snapshots, so the route is a straight line.':'')+'</div></div>';
+  document.getElementById('app').innerHTML=h;
+  document.getElementById('back').onclick=function(){location.hash='';};
+  var pts=(t.route||[]).filter(p=>p[1]!=null&&p[2]!=null).map(p=>[p[1],p[2]]);
+  if(!pts.length||typeof L==='undefined'){document.getElementById('map').innerHTML='<div class="empty">Map unavailable</div>';return}
+  map=L.map('map',{zoomControl:true});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  var line=L.polyline(pts,{color:'#7c5cff',weight:5,opacity:.9}).addTo(map);
+  pts.forEach(function(p){L.circleMarker(p,{radius:3,color:'#7c5cff',weight:1,fillColor:'#fff',fillOpacity:.9}).addTo(map)});
+  var pin=c=>L.divIcon({className:'',html:'<div class="pin" style="background:'+c+'"></div>',iconSize:[16,16],iconAnchor:[8,8]});
+  L.marker(pts[0],{icon:pin('#3ddc84'),title:'Start'}).addTo(map);
+  L.marker(pts[pts.length-1],{icon:pin('#ff4d4d'),title:'End'}).addTo(map);
+  map.fitBounds(line.getBounds(),{padding:[24,24],maxZoom:17});
+}
+function route(){
+  if(!DATA)return;
+  var m=/^#trip=(\d+)/.exec(location.hash);
+  if(m){var t=DATA.trips.find(x=>String(x.id)===m[1]);if(t){if(map){map.remove();map=null}detail(t);window.scrollTo(0,0);return}}
+  list();
+}
+function show(d){
+  DATA=Array.isArray(d)?{trips:d}:d;
+  document.getElementById('lock').style.display='none';
+  document.getElementById('app').style.display='block';
+  route();
+}
+async function attempt(pw,silent){
+  try{const d=await unlock(pw);sessionStorage.setItem('mdp',pw);show(d)}
+  catch(x){sessionStorage.removeItem('mdp');if(!silent)document.getElementById('err').textContent='Wrong password.'}
+}
+window.addEventListener('hashchange',route);
+document.getElementById('f').addEventListener('submit',function(ev){ev.preventDefault();document.getElementById('err').textContent='';attempt(document.getElementById('pw').value,false)});
+var s=sessionStorage.getItem('mdp');if(s)attempt(s,true);
+</script>
+</body>
+</html>
