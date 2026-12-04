@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModelYDash authorization</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; padding: 0 1rem; }
+    textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.95rem; }
+    button { margin-top: 0.75rem; }
+  </style>
+</head>
+<body>
+  <h1>ModelYDash</h1>
+  <p id="message">Authorization code</p>
+  <textarea id="code" readonly rows="6"></textarea>
+  <div><button type="button" id="copy">Copy</button></div>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get("code") || "";
+      var error = params.get("error");
+      var description = params.get("error_description");
+      var box = document.getElementById("code");
+      var message = document.getElementById("message");
+
+      box.value = code;
+
+      if (error) {
+        message.textContent = description ? error + ": " + description : error;
+      } else if (!code) {
+        message.textContent = "No authorization code was returned.";
+      } else {
+        message.textContent = "Copy this authorization code into ModelYDash.";
+      }
+
+      document.getElementById("copy").addEventListener("click", function () {
+        var text = box.value;
+        function copied() {
+          message.textContent = "Copied.";
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(copied).catch(function () {
+            box.focus();
+            box.select();
+            document.execCommand("copy");
+            copied();
+          });
+        } else {
+          box.focus();
+          box.select();
+          document.execCommand("copy");
+          copied();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
