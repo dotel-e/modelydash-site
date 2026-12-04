@@ -9,14 +9,14 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:#0b0d10;color:#f2f4f7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:28px 16px;position:relative}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(11,13,16,.84),rgba(11,13,16,.90)),url(bg-model-y.jpg) center/cover no-repeat;background-color:#0b0d10}
-h1,.sub,.foot,.credits,.back{text-shadow:0 1px 10px rgba(0,0,0,.85)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,rgba(11,13,16,.35) 0%,rgba(11,13,16,.40) 55%,rgba(11,13,16,.45) 100%),url(bg-model-y.jpg) center/cover no-repeat;background-color:#0b0d10}
+h1,.sub,.foot,.credits,.back{text-shadow:0 1px 12px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.6)}
 h1{font-size:1.1rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9aa4b2;margin:0 0 4px}
 .sub{color:#6b7480;font-size:.85rem;margin-bottom:18px}
-nav{display:flex;gap:6px;margin:0 0 18px;background:rgba(20,24,29,.85);border:1px solid #232a33;border-radius:12px;padding:4px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+nav{display:flex;gap:6px;margin:0 0 18px;background:rgba(20,24,29,.92);border:1px solid #232a33;border-radius:12px;padding:4px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 nav a{color:#9aa4b2;text-decoration:none;font-size:.85rem;padding:8px 18px;border-radius:9px}
 nav a.on{background:#232a33;color:#f2f4f7}
-.card{width:100%;max-width:520px;background:rgba(20,24,29,.85);border:1px solid #232a33;border-radius:18px;padding:18px;margin-bottom:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card{width:100%;max-width:520px;background:rgba(20,24,29,.92);border:1px solid #232a33;border-radius:18px;padding:18px;margin-bottom:12px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .label{color:#9aa4b2;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
 #lock{width:100%;max-width:420px}
 #lock input{width:100%;padding:14px;border-radius:12px;border:1px solid #232a33;background:#0b0d10;color:#f2f4f7;font-size:1rem;margin-top:12px}
@@ -38,7 +38,7 @@ a.trip:active{background:#1a2027}
 #map{height:320px;border-radius:14px;margin:10px 0 6px;background:#14181d}
 .note{color:#6b7480;font-size:.75rem;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.grid .tile{background:rgba(15,19,23,.8);border:1px solid #232a33;border-radius:12px;padding:12px}
+.grid .tile{background:rgba(15,19,23,.9);border:1px solid #232a33;border-radius:12px;padding:12px}
 .tile .v{font-size:1.35rem;font-weight:700;margin-top:3px}
 .tile .v small{font-size:.8rem;color:#9aa4b2;font-weight:500;margin-left:3px}
 .pin{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 4px #000}
